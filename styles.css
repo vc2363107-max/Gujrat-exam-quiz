@@ -834,6 +834,12 @@ body {
   flex-wrap: wrap;
 }
 
+.gemini-controls-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .gemini-status {
   font-size: 13px;
   font-weight: 600;
@@ -899,6 +905,28 @@ body {
   border-radius: 10px;
   font-family: inherit;
   font-size: 14px;
+}
+
+.otp-info-box {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e40af;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.otp-actions-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.otp-actions-row button {
+  flex: 1;
+  font-size: 13px;
+  padding: 8px 10px;
 }
 
 /* Toast */

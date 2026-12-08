@@ -9,6 +9,7 @@ const state = {
   usersData: {}, // phone -> { points, submissions, history }
   customDailyPapers: {}, // `${dayKey}:${examId}` -> questions[]
   geminiKey: "",
+  firebaseConfigText: "",
   activeQuiz: null
 };
 
@@ -45,7 +46,8 @@ function saveState() {
     currentUser: state.currentUser,
     usersData: state.usersData,
     customDailyPapers: state.customDailyPapers,
-    geminiKey: state.geminiKey
+    geminiKey: state.geminiKey,
+    firebaseConfigText: state.firebaseConfigText
   };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
 }
@@ -87,8 +89,7 @@ function getDailyQuestions(exam) {
   }
   const list = [...exam.questions];
   const shift = Math.abs(state.dayOffset + exam.id.length) % list.length;
-  const rotated = [...list.slice(shift), ...list.slice(0, shift)];
-  return rotated.slice(0, 5);
+  return [...list.slice(shift), ...list.slice(0, shift)];
 }
 
 function renderHeaderAndSchedule() {
@@ -136,6 +137,7 @@ function renderExamGrid() {
   grid.innerHTML = EXAMS_DATA.map((exam) => {
     const subKey = `${dayKey}:${exam.id}`;
     const done = rec?.submissions?.[subKey];
+    const qCount = getDailyQuestions(exam).length;
     const hasAi = Boolean(state.customDailyPapers[subKey]?.length);
     const statusText = done
       ? `સ્કોર: ${done.score}/${done.total}`
@@ -162,8 +164,8 @@ function renderExamGrid() {
         </div>
         <div>
           <div class="exam-meta">
-            <span>૫ પ્રશ્નો</span>
-            <span>૫ મિનિટ</span>
+            <span>${qCount} પ્રશ્નો</span>
+            <span>${qCount} મિનિટ</span>
             <span>ફક્ત ગુજરાતી</span>
           </div>
           <button class="btn-primary" style="width:100%;margin-top:12px" data-start-exam="${exam.id}" ${
@@ -203,7 +205,7 @@ function startExam(examId) {
     questions,
     index: 0,
     answers: Array(questions.length).fill(null),
-    remainingSec: exam.durationSec,
+    remainingSec: questions.length * 60,
     startedAt: Date.now(),
     timerId: null
   };
@@ -338,15 +340,18 @@ function submitActiveQuiz() {
 
 function buildLeaderboardForExam(exam) {
   const dayKey = getDayKey();
-  const total = 5;
-  const rows = SEED_PARTICIPANTS.map((p, idx) => ({
-    name: p.name,
-    score: p.score,
-    total,
-    accuracy: Math.round((p.score / total) * 100),
-    timeSec: p.timeSec + ((exam.id.length + idx + state.dayOffset) % 17),
-    isUser: false
-  }));
+  const total = getDailyQuestions(exam).length;
+  const rows = SEED_PARTICIPANTS.map((p, idx) => {
+    const scaledScore = Math.round((p.score / 5) * total);
+    return {
+      name: p.name,
+      score: scaledScore,
+      total,
+      accuracy: Math.round((scaledScore / total) * 100),
+      timeSec: p.timeSec + ((exam.id.length + idx + state.dayOffset) % 17),
+      isUser: false
+    };
+  });
 
   Object.entries(state.usersData).forEach(([, rec]) => {
     const sub = rec.submissions?.[`${dayKey}:${exam.id}`];
@@ -499,57 +504,182 @@ async function generatePapersWithGemini() {
     return;
   }
 
-  statusEl.textContent = "જેમિની દ્વારા ગુજરાતી પ્રશ્નો તૈયાર થઈ રહ્યા છે...";
+  const targetExamId = document.getElementById("geminiExamSelect").value;
+  const targetCount = Number(document.getElementById("geminiCountSelect").value) || 100;
+  const examsToUpdate =
+    targetExamId === "all" ? EXAMS_DATA : EXAMS_DATA.filter((e) => e.id === targetExamId);
   const dayKey = getDayKey();
+  const batchSize = 25;
+  const batches = Math.ceil(targetCount / batchSize);
 
   try {
-    const prompt = `તમે ગુજરાત સરકારી પરીક્ષાઓના નિષ્ણાત છો. નીચેની પરીક્ષાઓ માટે ફક્ત શુદ્ધ ગુજરાતીમાં ૫-૫ બહુવિકલ્પ પ્રશ્નો (MCQ) JSON ફોર્મેટમાં આપો: ${EXAMS_DATA.map((e) => e.id).join(", ")}.
-JSON સ્ટ્રક્ચર:
-{ "constable": [{"q": "...", "options": ["...", "...", "...", "..."], "answer": 0, "explain": "..."}], ... }`;
-
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: "application/json" }
-        })
-      }
-    );
-
-    if (!res.ok) {
-      throw new Error(`API ભૂલ: ${res.status}`);
-    }
-
-    const data = await res.json();
-    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-    const parsed = JSON.parse(rawText);
-
     let updatedCount = 0;
-    EXAMS_DATA.forEach((exam) => {
-      if (Array.isArray(parsed[exam.id]) && parsed[exam.id].length > 0) {
-        state.customDailyPapers[`${dayKey}:${exam.id}`] = parsed[exam.id].slice(0, 5);
+    for (const exam of examsToUpdate) {
+      const collected = [];
+      for (let b = 0; b < batches; b += 1) {
+        const needed = Math.min(batchSize, targetCount - collected.length);
+        statusEl.textContent = `${exam.titleGu}: ${collected.length}/${targetCount} પ્રશ્નો તૈયાર થઈ રહ્યા છે...`;
+
+        const prompt = `તમે ગુજરાત સરકારની ભરતી પરીક્ષાઓ (${exam.titleGu} - ${exam.descGu}) ના નિષ્ણાત છો. તારીખ ${dayKey} ના દૈનિક ટેસ્ટ (બેચ ${b + 1}/${batches}) માટે અસલી પરીક્ષા પદ્ધતિ મુજબ ફક્ત શુદ્ધ ગુજરાતીમાં ${needed} અલગ અને નવા બહુવિકલ્પ પ્રશ્નો (MCQ) JSON એરે ફોર્મેટમાં આપો.
+ફોર્મેટ: [{"q": "પ્રશ્ન", "options": ["વિકલ્પ ૧", "વિકલ્પ ૨", "વિકલ્પ ૩", "વિકલ્પ ૪"], "answer": 0, "explain": "ટૂંકી સમજૂતી"}]`;
+
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { responseMimeType: "application/json" }
+            })
+          }
+        );
+
+        if (!res.ok) {
+          throw new Error(`API ભૂલ: ${res.status}`);
+        }
+
+        const data = await res.json();
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
+        const parsed = JSON.parse(rawText);
+        if (Array.isArray(parsed)) {
+          collected.push(...parsed);
+        }
+      }
+
+      if (collected.length > 0) {
+        state.customDailyPapers[`${dayKey}:${exam.id}`] = collected.slice(0, targetCount);
         updatedCount += 1;
       }
-    });
+    }
 
     saveState();
     renderExamGrid();
-    statusEl.textContent = `✅ ${updatedCount} પરીક્ષાઓના નવા ગુજરાતી પેપર સફળતાપૂર્વક અપડેટ થયા!`;
+    statusEl.textContent = `✅ ${updatedCount} પરીક્ષાઓના ${targetCount}-${targetCount} નવા ગુજરાતી પ્રશ્નો અપડેટ થયા!`;
     showToast("નવા ગુજરાતી પેપર્સ અપડેટ થઈ ગયા!");
   } catch (err) {
     statusEl.textContent = `❌ અપડેટ નિષ્ફળ: ${err.message}`;
   }
 }
 
+let pendingOtpSession = null; // { name, phone, code, confirmationResult, isFirebase, resendTimerId, resendLeft }
+let firebaseAuthReady = false;
+let recaptchaVerifierInstance = null;
+
+function initFirebaseAuth() {
+  const statusEl = document.getElementById("firebaseStatusText");
+  if (!state.firebaseConfigText || typeof firebase === "undefined") {
+    firebaseAuthReady = false;
+    if (statusEl) statusEl.textContent = "હાલ ડેમો OTP મોડ ચાલુ છે.";
+    return;
+  }
+  try {
+    const cfg = JSON.parse(state.firebaseConfigText);
+    if (!cfg.apiKey || !cfg.projectId) throw new Error("અમાન્ય કોન્ફિગ");
+    if (!firebase.apps.length) {
+      firebase.initializeApp(cfg);
+    }
+    firebaseAuthReady = true;
+    if (statusEl) statusEl.textContent = "✅ ફાયરબેઝ SMS OTP ચાલુ છે!";
+  } catch (err) {
+    firebaseAuthReady = false;
+    if (statusEl) statusEl.textContent = `❌ ફાયરબેઝ કોન્ફિગ ભૂલ: ${err.message}`;
+  }
+}
+
+function resetLoginModalSteps() {
+  if (pendingOtpSession?.resendTimerId) {
+    clearInterval(pendingOtpSession.resendTimerId);
+  }
+  pendingOtpSession = null;
+  document.getElementById("loginForm").classList.remove("hidden");
+  document.getElementById("otpForm").classList.add("hidden");
+  document.getElementById("otpCodeInput").value = "";
+}
+
 function openLoginModal() {
+  resetLoginModalSteps();
   document.getElementById("loginModal").classList.remove("hidden");
 }
 
 function closeLoginModal() {
+  resetLoginModalSteps();
   document.getElementById("loginModal").classList.add("hidden");
+}
+
+function startResendTimer() {
+  const resendBtn = document.getElementById("resendOtpBtn");
+  resendBtn.disabled = true;
+  resendBtn.textContent = `ફરી OTP મોકલો (30s)`;
+
+  pendingOtpSession.resendTimerId = setInterval(() => {
+    if (!pendingOtpSession) return;
+    pendingOtpSession.resendLeft -= 1;
+    if (pendingOtpSession.resendLeft <= 0) {
+      clearInterval(pendingOtpSession.resendTimerId);
+      resendBtn.disabled = false;
+      resendBtn.textContent = "ફરી OTP મોકલો";
+    } else {
+      resendBtn.textContent = `ફરી OTP મોકલો (${pendingOtpSession.resendLeft}s)`;
+    }
+  }, 1000);
+}
+
+async function sendOtpCode(name, phone) {
+  if (pendingOtpSession?.resendTimerId) {
+    clearInterval(pendingOtpSession.resendTimerId);
+  }
+
+  if (firebaseAuthReady && typeof firebase !== "undefined") {
+    try {
+      if (!recaptchaVerifierInstance) {
+        recaptchaVerifierInstance = new firebase.auth.RecaptchaVerifier("recaptcha-container", {
+          size: "invisible"
+        });
+      }
+      const confirmationResult = await firebase
+        .auth()
+        .signInWithPhoneNumber(`+91${phone}`, recaptchaVerifierInstance);
+
+      pendingOtpSession = {
+        name,
+        phone,
+        code: null,
+        confirmationResult,
+        isFirebase: true,
+        resendLeft: 30,
+        resendTimerId: null
+      };
+      document.getElementById("loginForm").classList.add("hidden");
+      document.getElementById("otpForm").classList.remove("hidden");
+      document.getElementById("otpInfoBox").textContent =
+        `+91 ${phone} પર SMS દ્વારા ૬-અંકનો અસલી OTP મોકલવામાં આવ્યો છે.`;
+      startResendTimer();
+      showToast("SMS દ્વારા OTP મોકલવામાં આવ્યો છે.");
+      return;
+    } catch (err) {
+      showToast(`ફાયરબેઝ SMS ભૂલ: ${err.message}`);
+      return;
+    }
+  }
+
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  pendingOtpSession = {
+    name,
+    phone,
+    code,
+    confirmationResult: null,
+    isFirebase: false,
+    resendLeft: 30,
+    resendTimerId: null
+  };
+
+  document.getElementById("loginForm").classList.add("hidden");
+  document.getElementById("otpForm").classList.remove("hidden");
+  document.getElementById("otpInfoBox").textContent =
+    `+91 ${phone} પર ૬-અંકનો OTP મોકલવામાં આવ્યો છે. (ડેમો OTP: ${code})`;
+  startResendTimer();
+  showToast("૬-અંકનો OTP મોકલવામાં આવ્યો છે.");
 }
 
 function switchTab(tabName) {
@@ -581,12 +711,32 @@ function bindEvents() {
 
   document.getElementById("closeLoginBtn").addEventListener("click", closeLoginModal);
 
-  document.getElementById("loginForm").addEventListener("submit", (e) => {
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = document.getElementById("loginNameInput").value.trim();
     const phone = document.getElementById("loginPhoneInput").value.trim();
     if (!name || phone.length !== 10) return;
+    await sendOtpCode(name, phone);
+  });
 
+  document.getElementById("otpForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!pendingOtpSession) return;
+    const entered = document.getElementById("otpCodeInput").value.trim();
+
+    if (pendingOtpSession.isFirebase && pendingOtpSession.confirmationResult) {
+      try {
+        await pendingOtpSession.confirmationResult.confirm(entered);
+      } catch {
+        showToast("❌ ખોટો OTP! કૃપા કરીને SMS માં આવેલો સાચો OTP દાખલ કરો.");
+        return;
+      }
+    } else if (entered !== pendingOtpSession.code) {
+      showToast("❌ ખોટો OTP! કૃપા કરીને સાચો ૬-અંકનો OTP દાખલ કરો.");
+      return;
+    }
+
+    const { name, phone } = pendingOtpSession;
     state.currentUser = { name, phone };
     getCurrentUserRecord();
     saveState();
@@ -594,8 +744,15 @@ function bindEvents() {
     renderHeaderAndSchedule();
     renderExamGrid();
     renderRewards();
-    showToast(`સ્વાગત છે, ${name}!`);
+    showToast(`✅ OTP વેરિફિકેશન પૂર્ણ! સ્વાગત છે, ${name}`);
   });
+
+  document.getElementById("resendOtpBtn").addEventListener("click", async () => {
+    if (!pendingOtpSession) return;
+    await sendOtpCode(pendingOtpSession.name, pendingOtpSession.phone);
+  });
+
+  document.getElementById("changePhoneBtn").addEventListener("click", resetLoginModalSteps);
 
   document.getElementById("prevQuestionBtn").addEventListener("click", () => {
     if (state.activeQuiz && state.activeQuiz.index > 0) {
@@ -654,6 +811,13 @@ function bindEvents() {
   });
 
   document.getElementById("generateDailyPapersBtn").addEventListener("click", generatePapersWithGemini);
+
+  document.getElementById("saveFirebaseConfigBtn").addEventListener("click", () => {
+    state.firebaseConfigText = document.getElementById("firebaseConfigInput").value.trim();
+    saveState();
+    initFirebaseAuth();
+    showToast("ફાયરબેઝ સેટિંગ્સ સેવ થઈ ગઈ.");
+  });
 }
 
 function startWindowCountdown() {
@@ -675,6 +839,10 @@ loadState();
 if (state.geminiKey) {
   document.getElementById("geminiKeyInput").value = state.geminiKey;
 }
+if (state.firebaseConfigText) {
+  document.getElementById("firebaseConfigInput").value = state.firebaseConfigText;
+}
+initFirebaseAuth();
 bindEvents();
 renderHeaderAndSchedule();
 renderExamGrid();

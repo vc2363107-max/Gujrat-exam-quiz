@@ -249,24 +249,57 @@
           <button class="btn-secondary" id="saveGeminiKeyBtn" type="button">કી સેવ કરો</button>
         </div>
         <p class="gemini-note">
-          નોંધ: સુરક્ષા માટે તમારી API કી ફક્ત તમારા બ્રાઉઝરમાં જ સેવ રહે છે. કી સેવ કર્યા પછી નીચેના બટનથી આજના નવા ગુજરાતી પેપર્સ જનરેટ કરો.
+          નોંધ: સુરક્ષા માટે તમારી API કી ફક્ત તમારા બ્રાઉઝરમાં જ સેવ રહે છે. કી સેવ કર્યા પછી પરીક્ષા અને પ્રશ્નોની સંખ્યા (જેમ કે ૧૦૦ પ્રશ્નો) પસંદ કરીને નવા ગુજરાતી પેપર્સ જનરેટ કરો.
         </p>
-        <div class="gemini-actions">
+        <div class="gemini-controls-row">
+          <select id="geminiExamSelect" class="filter-select" aria-label="પરીક્ષા પસંદ કરો">
+            <option value="all">બધી પરીક્ષાઓ</option>
+            <option value="constable">પોલીસ કોન્સ્ટેબલ (LRD)</option>
+            <option value="psi">PSI / ASI પ્રિલિમ્સ</option>
+            <option value="talati">તલાટી કમ મંત્રી</option>
+            <option value="binsachivalay">બિનસચિવાલય / જુનિયર ક્લાર્ક</option>
+            <option value="gpsc">GPSC વર્ગ ૧-૨ / DySO</option>
+            <option value="tet">TET / TAT શિક્ષક યોગ્યતા</option>
+            <option value="forest">વનરક્ષક પરીક્ષા</option>
+          </select>
+          <select id="geminiCountSelect" class="filter-select" aria-label="પ્રશ્નોની સંખ્યા">
+            <option value="100" selected>૧૦૦ પ્રશ્નો (ફુલ પેપર)</option>
+            <option value="50">૫૦ પ્રશ્નો</option>
+            <option value="25">૨૫ પ્રશ્નો</option>
+          </select>
+        </div>
+        <div class="gemini-actions" style="margin-top: 12px;">
           <button class="btn-primary" id="generateDailyPapersBtn" type="button">જેમિની દ્વારા આજના નવા ગુજરાતી પેપર અપડેટ કરો</button>
           <span id="geminiStatusText" class="gemini-status"></span>
+        </div>
+      </div>
+
+      <div class="gemini-card" style="margin-top: 20px;">
+        <h4 style="margin-bottom: 10px;">ફાયરબેઝ SMS OTP સેટિંગ્સ (અસલી SMS માટે)</h4>
+        <label for="firebaseConfigInput" class="field-label">ફાયરબેઝ કોન્ફિગ JSON (Firebase Console માંથી)</label>
+        <textarea id="firebaseConfigInput" rows="4" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;font-family:monospace;font-size:13px;" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
+        <p class="gemini-note">
+          Firebase Console માં Authentication → Sign-in method → Phone ચાલુ કરો અને અહીં તમારું Web App Config પેસ્ટ કરો. જ્યાં સુધી Config ખાલી હશે ત્યાં સુધી ડેમો OTP ચાલશે.
+        </p>
+        <div class="gemini-actions">
+          <button class="btn-secondary" id="saveFirebaseConfigBtn" type="button">ફાયરબેઝ સેટિંગ્સ સેવ કરો</button>
+          <span id="firebaseStatusText" class="gemini-status"></span>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- લોગિન મોડલ -->
+  <div id="recaptcha-container"></div>
+
+  <!-- લોગિન અને OTP મોડલ -->
   <div class="modal-backdrop hidden" id="loginModal">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>વિદ્યાર્થી લોગિન / નવું એકાઉન્ટ</h3>
+        <h3>સુરક્ષિત વિદ્યાર્થી લોગિન (OTP)</h3>
         <button class="close-btn" id="closeLoginBtn" type="button">✕</button>
       </div>
-      <p class="modal-sub">કોઈપણ વિદ્યાર્થી પોતાનું નામ અને મોબાઈલ નંબર નાખીને લોગિન કરી શકે છે.</p>
+      <p class="modal-sub">તમારું નામ અને ૧૦-અંકનો મોબાઈલ નંબર નાખીને OTP દ્વારા સુરક્ષિત લોગિન કરો.</p>
+
       <form id="loginForm" class="login-form">
         <label for="loginNameInput">પૂરું નામ</label>
         <input id="loginNameInput" type="text" required placeholder="દા.ત. આરવ પટેલ" maxlength="36" />
@@ -274,13 +307,28 @@
         <label for="loginPhoneInput">મોબાઈલ નંબર (૧૦ અંક)</label>
         <input id="loginPhoneInput" type="tel" required pattern="[0-9]{10}" placeholder="દા.ત. 9876543210" maxlength="10" />
 
-        <button class="btn-primary" type="submit" style="width:100%;margin-top:6px">લોગિન કરો</button>
+        <button class="btn-primary" type="submit" style="width:100%;margin-top:6px">OTP મોકલો</button>
+      </form>
+
+      <form id="otpForm" class="login-form hidden">
+        <div class="otp-info-box" id="otpInfoBox"></div>
+
+        <label for="otpCodeInput">૬-અંકનો OTP દાખલ કરો</label>
+        <input id="otpCodeInput" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="દા.ત. 123456" />
+
+        <button class="btn-primary" type="submit" style="width:100%;margin-top:6px">OTP ચકાસીને લોગિન કરો</button>
+        <div class="otp-actions-row">
+          <button class="btn-secondary" id="resendOtpBtn" type="button" disabled>ફરી OTP મોકલો (30s)</button>
+          <button class="btn-secondary" id="changePhoneBtn" type="button">નંબર બદલો</button>
+        </div>
       </form>
     </div>
   </div>
 
   <div class="toast hidden" id="toast"></div>
 
+  <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-auth-compat.js"></script>
   <script src="data.js"></script>
   <script src="app.js"></script>
 </body>
