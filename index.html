@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ગુજરાત ડેઇલી એક્ઝામ ક્વિઝ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-badge" title="ગુજરાતનો નકશો અને યુવાનો">
+          <svg viewBox="0 0 120 120" class="gujarat-map-icon" aria-label="ગુજરાતનો નકશો અને યુવાનો" role="img">
+            <defs>
+              <linearGradient id="gujaratMapGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ff6b00" />
+                <stop offset="45%" stop-color="#facc15" />
+                <stop offset="100%" stop-color="#10b981" />
+              </linearGradient>
+              <linearGradient id="bgBadgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#0f172a" />
+                <stop offset="100%" stop-color="#1e3a8a" />
+              </linearGradient>
+            </defs>
+            <rect x="0" y="0" width="120" height="120" rx="24" fill="url(#bgBadgeGrad)" />
+            <!-- ગુજરાતનો નકશો (પાછળની બાજુ) -->
+            <path
+              d="M14 40 L26 28 L44 30 L52 22 L66 14 L78 18 L86 30 L82 44 L90 54 L84 72 L78 90 L70 84 L68 68 L62 60 L58 68 L48 76 L32 76 L20 66 L26 56 L36 52 L28 46 L16 46 Z"
+              fill="url(#gujaratMapGrad)"
+              stroke="#ffffff"
+              stroke-width="2.2"
+              stroke-linejoin="round"
+              opacity="0.95"
+            />
+            <!-- આગળની બાજુ યુવાનો (વિદ્યાર્થીઓ) -->
+            <g fill="#0f172a" stroke="#f8fafc" stroke-width="1.8" stroke-linejoin="round">
+              <!-- ડાબી બાજુ યુવાન -->
+              <circle cx="45" cy="70" r="6.5" />
+              <path d="M34 106 L36 84 Q45 78 54 84 L56 106 Z" />
+              <!-- જમણી બાજુ યુવતી -->
+              <circle cx="72" cy="72" r="6" />
+              <path d="M62 106 L64 85 Q72 80 80 85 L82 106 Z" />
+              <!-- હાથમાં પુસ્તક -->
+              <rect x="49" y="88" width="14" height="10" rx="2" fill="#fde68a" stroke="#0f172a" stroke-width="1.4" />
+            </g>
+          </svg>
+        </div>
+        <div>
+          <h1>ગુજરાત ડેઇલી ક્વિઝ</h1>
+          <p>ગુજરાત સરકારી પરીક્ષા પોર્ટલ</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="મુખ્ય મેનુ">
+        <button class="nav-btn active" data-tab="exams">આજના ટેસ્ટ</button>
+        <button class="nav-btn" data-tab="winners">ટોપ ૩ વિજેતા</button>
+        <button class="nav-btn" data-tab="rewards">રિવોર્ડ્સ</button>
+        <button class="nav-btn" data-tab="gemini">જેમિની સેટિંગ્સ</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="points-pill" title="તમારા રિવોર્ડ પોઈન્ટ્સ">
+          <span class="coin-icon">★</span>
+          <span id="userPointsDisplay">0</span>
+          <span>પોઈન્ટ્સ</span>
+        </div>
+        <button class="user-chip" id="authActionBtn" type="button">લોગિન કરો</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- સવારનું શેડ્યૂલ બેનર -->
+    <section class="hero-banner">
+      <div class="hero-left">
+        <span class="morning-chip">☀️ દરરોજ સવારે ૭:૦૦ વાગ્યે નવું ગુજરાતી પેપર</span>
+        <h2>ગુજરાતની તમામ સરકારી પરીક્ષાઓ માટે દૈનિક ગુજરાતી ક્વિઝ</h2>
+        <p>
+          સવારે ૭:૦૦ થી ૯:૦૦ વાગ્યા સુધી (૨ કલાક) ટેસ્ટ આપી શકાય છે. સબમિટ કરતાં જ તુરંત સ્કોર દેખાશે. ટેસ્ટ સમય પૂર્ણ થયાના ૨ કલાક બાદ (સવારે ૧૧:૦૦ વાગ્યે) ટોપ ૩ વિજેતાઓ જાહેર થશે.
+        </p>
+        <div class="schedule-pills">
+          <span class="sch-pill" id="pillPhase1">૭:૦૦ - ૯:૦૦: ટેસ્ટ વિન્ડો</span>
+          <span class="sch-pill" id="pillPhase2">૯:૦૦ - ૧૧:૦૦: રિઝલ્ટ પ્રક્રિયા</span>
+          <span class="sch-pill" id="pillPhase3">૧૧:૦૦ પછી: ટોપ ૩ જાહેર</span>
+        </div>
+      </div>
+
+      <div class="hero-right">
+        <div class="window-card">
+          <div class="window-label" id="windowPhaseLabel">આજની ટેસ્ટ વિન્ડો</div>
+          <div class="window-timer" id="resultWindowTimer">01:59:59</div>
+          <div class="window-meta" id="todayDateDisplay"></div>
+          <div class="demo-controls">
+            <button class="btn-ghost" id="demoPhaseBtn" type="button">આગળનો સમય ચકાસો (ડેમો)</button>
+            <button class="btn-ghost" id="nextMorningBtn" type="button">આવતીકાલના સવારે ૭:૦૦ ના પેપર (ડેમો)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ટૅબ ૧: આજના ટેસ્ટ -->
+    <section id="tab-exams" class="tab-panel active">
+      <div class="section-head">
+        <div>
+          <h3>આજના ગુજરાત લેવલના ટેસ્ટ (ફક્ત ગુજરાતીમાં)</h3>
+          <p id="examWindowHint">સવારે ૭:૦૦ થી ૯:૦૦ દરમિયાન તમારી પસંદગીની પરીક્ષાનો ટેસ્ટ આપો</p>
+        </div>
+        <div class="logged-user-banner" id="loggedUserBanner">
+          લોગિન નથી — ટેસ્ટ આપવા લોગિન કરો
+        </div>
+      </div>
+
+      <div class="exam-grid" id="examGrid"></div>
+
+      <!-- સક્રિય ક્વિઝ -->
+      <section class="quiz-box hidden" id="quizBox">
+        <div class="quiz-header">
+          <div>
+            <span class="exam-tag" id="activeExamTag"></span>
+            <h3 id="activeExamTitle"></h3>
+          </div>
+          <div class="quiz-meta">
+            <span class="quiz-progress" id="quizProgress">૧ / ૫</span>
+            <span class="quiz-timer" id="quizTimer">૦૫:૦૦</span>
+          </div>
+        </div>
+
+        <div class="marking-note">
+          સાચા જવાબ પર <strong>+૧ પોઈન્ટ</strong> • ખોટા જવાબ પર <strong>-૧ પોઈન્ટ</strong> કપાશે
+        </div>
+
+        <div class="question-card">
+          <p class="question-text" id="questionText"></p>
+          <div class="options-list" id="optionsList"></div>
+        </div>
+
+        <div class="quiz-footer">
+          <button class="btn-secondary" id="prevQuestionBtn" type="button">પાછળ</button>
+          <div class="quiz-footer-right">
+            <button class="btn-secondary" id="nextQuestionBtn" type="button">આગળ</button>
+            <button class="btn-primary hidden" id="submitQuizBtn" type="button">ટેસ્ટ સબમિટ કરો</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- તુરંત રિઝલ્ટ -->
+      <section class="result-box hidden" id="resultBox">
+        <div class="result-summary">
+          <div class="score-circle">
+            <span id="instantScoreValue">0/5</span>
+            <small>તુરંત સ્કોર</small>
+          </div>
+          <div class="result-details">
+            <h3>શાબાશ! તમારો ટેસ્ટ સબમિટ થઈ ગયો છે</h3>
+            <p id="resultSubtext"></p>
+            <div class="result-stats">
+              <div class="stat-chip">
+                <strong id="resultEarnedPts">+0 પોઈન્ટ્સ</strong>
+                <span>આ ટેસ્ટના પોઈન્ટ્સ</span>
+              </div>
+              <div class="stat-chip">
+                <strong id="resultAccuracy">0%</strong>
+                <span>ચોકસાઈ</span>
+              </div>
+              <div class="stat-chip">
+                <strong id="resultTimeTaken">0 સેકન્ડ</strong>
+                <span>લીધેલો સમય</span>
+              </div>
+              <div class="stat-chip">
+                <strong id="resultRankPreview">૧૧:૦૦ વાગ્યે જાહેર</strong>
+                <span>ઓફિશિયલ રેન્ક</span>
+              </div>
+            </div>
+            <div class="result-actions">
+              <button class="btn-primary" id="viewWinnersAfterQuizBtn" type="button">ટોપ ૩ વિજેતા જુઓ</button>
+              <button class="btn-secondary" id="backToExamsBtn" type="button">બીજો ટેસ્ટ આપો</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="review-list" id="answerReviewList"></div>
+      </section>
+    </section>
+
+    <!-- ટૅબ ૨: ટોપ ૩ વિજેતા -->
+    <section id="tab-winners" class="tab-panel">
+      <div class="section-head">
+        <div>
+          <h3>ટોપ ૩ વિજેતાઓ (સવારે ૧૧:૦૦ વાગ્યે જાહેર)</h3>
+          <p>સવારે ૭ થી ૯ ના ટેસ્ટ બાદ ૨ કલાક પછી એટલે કે ૧૧:૦૦ વાગ્યે દરેક પરીક્ષાના ટોપ ૩ વિજેતા અહીં દેખાય છે</p>
+        </div>
+        <select id="winnerExamFilter" class="filter-select" aria-label="પરીક્ષા પસંદ કરો"></select>
+      </div>
+
+      <div id="winnersContainer" class="winners-container"></div>
+    </section>
+
+    <!-- ટૅબ ૩: રિવોર્ડ્સ -->
+    <section id="tab-rewards" class="tab-panel">
+      <div class="section-head">
+        <div>
+          <h3>રિવોર્ડ્સ અને ₹૧૦૦ કેશબેક સેન્ટર</h3>
+          <p>દરેક સાચા જવાબના +૧ પોઈન્ટ, ખોટા જવાબના -૧ પોઈન્ટ • ૧૦૦૦ પોઈન્ટ્સ = ₹૧૦૦</p>
+        </div>
+        <div class="rewards-balance-card">
+          <span>તમારા કુલ પોઈન્ટ્સ</span>
+          <strong id="rewardsBalanceValue">0 ★ (₹0)</strong>
+        </div>
+      </div>
+
+      <div class="progress-card">
+        <div class="progress-top">
+          <span>₹૧૦૦ રિવોર્ડ માટે પ્રગતિ (૧૦૦૦ પોઈન્ટ્સ)</span>
+          <strong id="rewardProgressLabel">0 / 1000 પોઈન્ટ્સ</strong>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="rewardProgressFill" style="width: 0%"></div>
+        </div>
+        <div class="progress-bottom">
+          <span>સાચા જવાબ: +૧ પોઈન્ટ • ખોટા જવાબ: -૧ પોઈન્ટ</span>
+          <button class="btn-primary" id="redeem100Btn" type="button" disabled>૧૦૦૦ પોઈન્ટ્સ થી ₹૧૦૦ રિડીમ કરો</button>
+        </div>
+      </div>
+
+      <h4 class="sub-heading">અન્ય રિવોર્ડ્સ</h4>
+      <div class="rewards-grid" id="rewardsGrid"></div>
+
+      <h4 class="sub-heading">પોઈન્ટ્સ અને રિવોર્ડ હિસ્ટ્રી</h4>
+      <div class="history-list" id="rewardHistoryList"></div>
+    </section>
+
+    <!-- ટૅબ ૪: જેમિની API સેટિંગ્સ -->
+    <section id="tab-gemini" class="tab-panel">
+      <div class="section-head">
+        <div>
+          <h3>જેમિની API થી દૈનિક સવારે ૭:૦૦ ના પેપર અપડેટ</h3>
+          <p>તમારી ફ્રી જેમિની API કી અહીં ઉમેરીને દરેક પરીક્ષા માટે નવા ગુજરાતી પ્રશ્નો તૈયાર કરી શકો છો</p>
+        </div>
+      </div>
+
+      <div class="gemini-card">
+        <label for="geminiKeyInput" class="field-label">તમારી ફ્રી જેમિની API કી (Google AI Studio)</label>
+        <div class="gemini-input-row">
+          <input id="geminiKeyInput" type="password" placeholder="AIzaSy... તમારી ફ્રી જેમિની કી અહીં પેસ્ટ કરો" />
+          <button class="btn-secondary" id="saveGeminiKeyBtn" type="button">કી સેવ કરો</button>
+        </div>
+        <p class="gemini-note">
+          નોંધ: સુરક્ષા માટે તમારી API કી ફક્ત તમારા બ્રાઉઝરમાં જ સેવ રહે છે. કી સેવ કર્યા પછી નીચેના બટનથી આજના નવા ગુજરાતી પેપર્સ જનરેટ કરો.
+        </p>
+        <div class="gemini-actions">
+          <button class="btn-primary" id="generateDailyPapersBtn" type="button">જેમિની દ્વારા આજના નવા ગુજરાતી પેપર અપડેટ કરો</button>
+          <span id="geminiStatusText" class="gemini-status"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- લોગિન મોડલ -->
+  <div class="modal-backdrop hidden" id="loginModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>વિદ્યાર્થી લોગિન / નવું એકાઉન્ટ</h3>
+        <button class="close-btn" id="closeLoginBtn" type="button">✕</button>
+      </div>
+      <p class="modal-sub">કોઈપણ વિદ્યાર્થી પોતાનું નામ અને મોબાઈલ નંબર નાખીને લોગિન કરી શકે છે.</p>
+      <form id="loginForm" class="login-form">
+        <label for="loginNameInput">પૂરું નામ</label>
+        <input id="loginNameInput" type="text" required placeholder="દા.ત. આરવ પટેલ" maxlength="36" />
+
+        <label for="loginPhoneInput">મોબાઈલ નંબર (૧૦ અંક)</label>
+        <input id="loginPhoneInput" type="tel" required pattern="[0-9]{10}" placeholder="દા.ત. 9876543210" maxlength="10" />
+
+        <button class="btn-primary" type="submit" style="width:100%;margin-top:6px">લોગિન કરો</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
