@@ -1,5 +1,15 @@
 const STORAGE_KEY = "gujarat_exam_portal_gu_v2";
 
+const DEFAULT_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAO9JsBhlJ2dQg2_iD5-lEzYxqdvm_unss",
+  authDomain: "gujrat-quiz-59143.firebaseapp.com",
+  projectId: "gujrat-quiz-59143",
+  storageBucket: "gujrat-quiz-59143.firebasestorage.app",
+  messagingSenderId: "425171524133",
+  appId: "1:425171524133:web:0c5b6e003cf67b69d3bdcc",
+  measurementId: "G-ED64VW0P1E"
+};
+
 // phase: 0 = 7:00-9:00 (ટેસ્ટ ચાલુ), 1 = 9:00-11:00 (રિઝલ્ટ પ્રક્રિયા), 2 = 11:00 પછી (ટોપ ૩ જાહેર)
 const state = {
   dayOffset: 0,
@@ -568,19 +578,21 @@ let recaptchaVerifierInstance = null;
 
 function initFirebaseAuth() {
   const statusEl = document.getElementById("firebaseStatusText");
-  if (!state.firebaseConfigText || typeof firebase === "undefined") {
+  if (typeof firebase === "undefined") {
     firebaseAuthReady = false;
     if (statusEl) statusEl.textContent = "હાલ ડેમો OTP મોડ ચાલુ છે.";
     return;
   }
   try {
-    const cfg = JSON.parse(state.firebaseConfigText);
+    const cfg = state.firebaseConfigText
+      ? JSON.parse(state.firebaseConfigText)
+      : DEFAULT_FIREBASE_CONFIG;
     if (!cfg.apiKey || !cfg.projectId) throw new Error("અમાન્ય કોન્ફિગ");
     if (!firebase.apps.length) {
       firebase.initializeApp(cfg);
     }
     firebaseAuthReady = true;
-    if (statusEl) statusEl.textContent = "✅ ફાયરબેઝ SMS OTP ચાલુ છે!";
+    if (statusEl) statusEl.textContent = "✅ ફાયરબેઝ SMS OTP ચાલુ છે! (gujrat-quiz-59143)";
   } catch (err) {
     firebaseAuthReady = false;
     if (statusEl) statusEl.textContent = `❌ ફાયરબેઝ કોન્ફિગ ભૂલ: ${err.message}`;
